@@ -16,3 +16,4 @@ writer tests run against both backends.
 | [test_frame_converter.py](test_frame_converter.py) | `FrameConverter` conversions and validation |
 | [test_writers.py](test_writers.py) | Round trips through both writers |
 | [test_combinator.py](test_combinator.py) | `VideoCombinator` grid size and stop behavior |
+| [test_location_reader.py](test_location_reader.py) | ISO 6709 parsing and locations read from QuickTime metadata, `©xyz` and `loci` |

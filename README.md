@@ -14,6 +14,8 @@ Readers of both backends implement the `VideoFrameReader` protocol and writers
 implement `VideoFrameWriter`, so backend-agnostic code picks a backend at
 runtime with `VideoReaderFactory`. `FrameConverter` converts frames between the
 two layouts, and `VideoCombinator` tiles several videos into one grid video.
+`VideoLocationReader` reads where a MP4 or QuickTime video was recorded from its
+container, without decoding it.
 
 ## Installation
 
@@ -90,6 +92,16 @@ options = OpenCVWriteOptions(codec=VideoCodec.MP4V, is_frame_label_enabled=True)
 with OpenCVVideoWriter("output.mp4", VideoWriteParameters(fps=30), options) as writer:
     for _ in range(100):
         writer.write(np.zeros((480, 640, 3), dtype=np.uint8))
+```
+
+### Location
+
+```python
+from video_handler import VideoLocationReader
+
+location = VideoLocationReader().read("IMG_0001.MOV")  # None when none is recorded
+if location is not None:
+    print(location.latitude, location.longitude, location.altitude_meter)
 ```
 
 ### Combining

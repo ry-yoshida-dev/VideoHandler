@@ -3,6 +3,7 @@
 from .backend import VideoBackend
 from .combinator import StopCriteria, VideoCombinator, VideoCombinatorParameters
 from .frame import FrameConverter, IndexedFrame
+from .location import Iso6709Parser, VideoLocation, VideoLocationReader
 from .metadata import VideoMetadata
 from .reader import (
     OpenCVReadOptions,
@@ -28,6 +29,7 @@ __all__ = [
     "BGRFrame",
     "FrameConverter",
     "IndexedFrame",
+    "Iso6709Parser",
     "OpenCVReadOptions",
     "OpenCVVideoReader",
     "OpenCVVideoWriter",
@@ -45,6 +47,8 @@ __all__ = [
     "VideoFrame",
     "VideoFrameReader",
     "VideoFrameWriter",
+    "VideoLocation",
+    "VideoLocationReader",
     "VideoMetadata",
     "VideoReadParameters",
     "VideoReaderFactory",
