@@ -24,7 +24,9 @@ pip install -e .
 ```
 
 The `torchcodec` backend needs the system FFmpeg (versions 4 to 9), e.g.
-`brew install ffmpeg` on macOS.
+`brew install ffmpeg` on macOS. An application can make FFmpeg available at
+start, downloading it on Windows, with [FFmpegInstaller](https://github.com/ry-yoshida-dev/FFmpegInstaller)
+before torchcodec is imported.
 
 The torchcodec on PyPI decodes on the CPU only. Decoding on a CUDA GPU (NVDEC)
 needs the CUDA build, which PyTorch publishes on its own index and which must
