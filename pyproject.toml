@@ -22,7 +22,7 @@ dependencies = [
     "opencv-contrib-python",
     "torch",
     "torchcodec",
-    "torch_modules @ git+https://github.com/ry-yoshida-dev/TorchModules.git@v0.0.1",
+    "torch_modules>=0.0.1",
 ]
 
 [project.optional-dependencies]
@@ -105,3 +105,4 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux'" }]
 torchcodec = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux'" }]
+torch-modules = {index = "ry-yoshida-dev"}
