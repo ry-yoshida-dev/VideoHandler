@@ -12,6 +12,9 @@ resolution-markers = [
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P7D"
 
+[options.exclude-newer-package]
+torch-modules = false
+
 [[package]]
 name = "ast-serialize"
 version = "0.13.1"
@@ -1076,7 +1079,7 @@ wheels = [
 [[package]]
 name = "torch-modules"
 version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/TorchModules.git?rev=main#b1cd846bb277405d60ac47c70291f16b0bdab40f" }
+source = { git = "https://github.com/ry-yoshida-dev/TorchModules.git?rev=v0.0.1#dd7e53d5c912798736c68f9fa8a9090840ed503d" }
 dependencies = [
     { name = "numpy" },
     { name = "omegaconf" },
@@ -1168,7 +1171,7 @@ wheels = [
 
 [[package]]
 name = "video-handler"
-version = "0.0.1"
+version = "0.0.2"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
@@ -1198,7 +1201,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "torch", marker = "sys_platform != 'linux'" },
     { name = "torch", marker = "sys_platform == 'linux'", index = "https://download.pytorch.org/whl/cu132" },
-    { name = "torch-modules", git = "https://github.com/ry-yoshida-dev/TorchModules.git?rev=main" },
+    { name = "torch-modules", git = "https://github.com/ry-yoshida-dev/TorchModules.git?rev=v0.0.1" },
     { name = "torchcodec", marker = "sys_platform != 'linux'" },
     { name = "torchcodec", marker = "sys_platform == 'linux'", index = "https://download.pytorch.org/whl/cu132" },
 ]
