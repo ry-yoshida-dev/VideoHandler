@@ -9,8 +9,11 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-10-31T13:14:26.74287Z"
+exclude-newer = "2026-12-19T12:30:05.17821Z"
 exclude-newer-span = "P7D"
+
+[options.exclude-newer-package]
+torch-modules = false
 
 [[package]]
 name = "ast-serialize"
@@ -1076,7 +1079,7 @@ wheels = [
 [[package]]
 name = "torch-modules"
 version = "0.0.1"
-source = { git = "https://github.com/ry-yoshida-dev/TorchModules.git#b1cd846bb277405d60ac47c70291f16b0bdab40f" }
+source = { registry = "https://ry-yoshida-dev.github.io/python-index/simple/" }
 dependencies = [
     { name = "numpy" },
     { name = "omegaconf" },
@@ -1084,6 +1087,10 @@ dependencies = [
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
     { name = "torch", version = "2.15.0+cu132", source = { registry = "https://download.pytorch.org/whl/cu132" }, marker = "sys_platform == 'linux'" },
     { name = "torchvision" },
+]
+sdist = { url = "https://github.com/ry-yoshida-dev/TorchModules/releases/download/v0.0.1/torch_modules-0.0.1.tar.gz", hash = "sha256:d209b001ba2b20b07593dad1d7f14c610f10ff3c447c57ab4a119734f27ddc9a" }
+wheels = [
+    { url = "https://github.com/ry-yoshida-dev/TorchModules/releases/download/v0.0.1/torch_modules-0.0.1-py3-none-any.whl", hash = "sha256:b87212cf212605c8ae7af1871a0d83575cff6ef224eceb5e0f771fbaa2a294bc" },
 ]
 
 [[package]]
@@ -1168,7 +1175,7 @@ wheels = [
 
 [[package]]
 name = "video-handler"
-version = "0.0.1"
+version = "0.0.2"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
@@ -1198,7 +1205,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "torch", marker = "sys_platform != 'linux'" },
     { name = "torch", marker = "sys_platform == 'linux'", index = "https://download.pytorch.org/whl/cu132" },
-    { name = "torch-modules", git = "https://github.com/ry-yoshida-dev/TorchModules.git" },
+    { name = "torch-modules", specifier = ">=0.0.1", index = "https://ry-yoshida-dev.github.io/python-index/simple/" },
     { name = "torchcodec", marker = "sys_platform != 'linux'" },
     { name = "torchcodec", marker = "sys_platform == 'linux'", index = "https://download.pytorch.org/whl/cu132" },
 ]

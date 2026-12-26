@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "video-handler"
-version = "0.0.1"
+version = "0.0.2"
 authors = [
   { name = "Ryuto Yoshida" },
 ]
@@ -22,7 +22,7 @@ dependencies = [
     "opencv-contrib-python",
     "torch",
     "torchcodec",
-    "torch_modules @ git+https://github.com/ry-yoshida-dev/TorchModules.git",
+    "torch_modules>=0.0.1",
 ]
 
 [project.optional-dependencies]
@@ -91,12 +91,18 @@ exclude-newer = "7 days"
 
 # On Linux, torch and torchcodec come from the PyTorch CUDA 13.2 index, so torchcodec decodes and encodes on the GPU
 # and both always match each other. Elsewhere they come from PyPI.
+exclude-newer-package = {torch-modules = false}
 
 [[tool.uv.index]]
 name = "pytorch-cu132"
 url = "https://download.pytorch.org/whl/cu132"
 explicit = true
 
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
+
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux'" }]
 torchcodec = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux'" }]
+torch-modules = {index = "ry-yoshida-dev"}
