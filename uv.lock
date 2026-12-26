@@ -9,7 +9,7 @@ resolution-markers = [
 ]
 
 [options]
-exclude-newer = "2026-12-19T12:30:02.488674Z"
+exclude-newer = "2026-12-19T12:30:05.17821Z"
 exclude-newer-span = "P7D"
 
 [options.exclude-newer-package]
@@ -1175,7 +1175,7 @@ wheels = [
 
 [[package]]
 name = "video-handler"
-version = "0.0.1"
+version = "0.0.2"
 source = { editable = "." }
 dependencies = [
     { name = "numpy" },
