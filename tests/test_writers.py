@@ -12,12 +12,20 @@ from video_handler import (
     TorchCodecVideoWriter,
     TorchCodecWriteOptions,
     VideoBackend,
+    VideoFrameWriter,
     VideoWriteParameters,
+    VideoWriterFactory,
 )
 
 from .conftest import build_factory, decode_frame_index, encode_frame_index, output_path_in
 
 WRITTEN_FRAME_COUNT: int = 12
+
+
+def cpu_writer_factory(backend: VideoBackend) -> VideoWriterFactory:
+    return VideoWriterFactory(
+        backend=backend, torchcodec_options=TorchCodecWriteOptions(device=Device.CPU)
+    )
 
 
 class TestWriters:
@@ -64,3 +72,63 @@ class TestWriters:
         with OpenCVVideoWriter(output_path_in(tmp_path, "label.mp4"), options=options) as writer:
             writer.write(frame)
         assert not frame.any()
+
+    @pytest.mark.parametrize("is_tensor", [False, True], ids=["array", "tensor"])
+    def test_factory_writers_keep_the_colors_of_either_layout(
+        self, tmp_path: Path, backend: VideoBackend, is_tensor: bool
+    ) -> None:
+        output_path = output_path_in(tmp_path, "colors.mp4")
+        bgr_frame = np.zeros((48, 64, 3), dtype=np.uint8)
+        bgr_frame[:, :] = (200, 100, 20)
+        with cpu_writer_factory(backend).build(output_path) as writer:
+            assert isinstance(writer, VideoFrameWriter)
+            for _ in range(3):
+                writer.write(
+                    FrameConverter.bgr_to_rgb_tensor(bgr_frame) if is_tensor else bgr_frame
+                )
+        with build_factory(VideoBackend.OPENCV).build(output_path) as reader:
+            decoded = FrameConverter.to_bgr(next(reader)).reshape(-1, 3).mean(axis=0)
+        assert decoded == pytest.approx((200, 100, 20), abs=12)
+
+    def test_torchcodec_writer_copies_frames_it_buffers(self, tmp_path: Path) -> None:
+        output_path = output_path_in(tmp_path, "reused.mp4")
+        options = TorchCodecWriteOptions(device=Device.CPU, crf=0, batch_size=16)
+        reused = torch.zeros((3, 48, 64), dtype=torch.uint8)
+        with TorchCodecVideoWriter(output_path, options=options) as writer:
+            for frame_index in range(WRITTEN_FRAME_COUNT):
+                reused.copy_(FrameConverter.bgr_to_rgb_tensor(encode_frame_index(frame_index)))
+                writer.write(reused)
+        with build_factory(VideoBackend.OPENCV).build(output_path) as reader:
+            assert [decode_frame_index(frame) for frame in reader] == list(
+                range(WRITTEN_FRAME_COUNT)
+            )
+
+    @pytest.mark.parametrize("is_started", [False, True], ids=["unused", "started"])
+    def test_a_released_writer_refuses_to_write(
+        self, tmp_path: Path, backend: VideoBackend, is_started: bool
+    ) -> None:
+        frame = np.zeros((48, 64, 3), dtype=np.uint8)
+        writer = cpu_writer_factory(backend).build(output_path_in(tmp_path, "released.mp4"))
+        if is_started:
+            writer.write(frame)
+        writer.release()
+        writer.release()
+        with pytest.raises(RuntimeError):
+            writer.write(frame)
+
+    def test_the_file_is_finalized_when_the_caller_fails(
+        self, tmp_path: Path, backend: VideoBackend
+    ) -> None:
+        output_path = output_path_in(tmp_path, "interrupted.mp4")
+        with (
+            pytest.raises(KeyError),
+            cpu_writer_factory(backend).build(output_path) as writer,
+        ):
+            writer.write(np.zeros((48, 64, 3), dtype=np.uint8))
+            raise KeyError
+        with build_factory(VideoBackend.OPENCV).build(output_path) as reader:
+            assert len(list(reader)) == 1
+
+    def test_default_device_never_warns(self, tmp_path: Path) -> None:
+        writer = TorchCodecVideoWriter(output_path_in(tmp_path, "device.mp4"))
+        assert writer.device is (Device.CUDA if torch.cuda.is_available() else Device.CPU)

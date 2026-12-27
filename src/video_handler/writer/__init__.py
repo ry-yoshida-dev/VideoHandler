@@ -1,7 +1,13 @@
-from .opencv import OpenCVVideoWriter, OpenCVWriteOptions, VideoCodec
+from .backends import (
+    OpenCVVideoWriter,
+    OpenCVWriteOptions,
+    TorchCodecVideoWriter,
+    TorchCodecWriteOptions,
+    VideoCodec,
+)
+from .factory import VideoWriterFactory
 from .parameters import VideoWriteParameters
 from .protocol import VideoFrameWriter
-from .torchcodec import TorchCodecVideoWriter, TorchCodecWriteOptions
 
 __all__ = [
     "OpenCVVideoWriter",
@@ -11,4 +17,5 @@ __all__ = [
     "VideoCodec",
     "VideoFrameWriter",
     "VideoWriteParameters",
+    "VideoWriterFactory",
 ]

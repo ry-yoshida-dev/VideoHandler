@@ -1,0 +1,6 @@
+rows: 2
+cell_height: 1080
+cell_width: 1920
+stop_criteria: shortest_video_end
+max_output_frames: null
+padding_color: [114, 114, 114]

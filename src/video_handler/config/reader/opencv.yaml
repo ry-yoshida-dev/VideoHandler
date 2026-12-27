@@ -1,0 +1,6 @@
+backend: opencv
+opencv_options:
+  seek_threshold: 16
+  is_prefetch_enabled: false
+  prefetch_queue_size: 2
+  seek_mode: exact

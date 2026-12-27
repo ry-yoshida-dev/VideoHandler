@@ -14,14 +14,14 @@ class TorchCodecDeviceResolver:
     """
 
     @staticmethod
-    def resolve(device: Device) -> Device:
+    def resolve(device: Device | None) -> Device:
         """
         Return the device `torchcodec` can actually run on here.
 
         Parameters
         ----------
-        device : Device
-            Requested device.
+        device : Device | None
+            Requested device; None takes CUDA where available, else the CPU.
 
         Returns
         -------
@@ -31,6 +31,8 @@ class TorchCodecDeviceResolver:
             back, since `torchcodec` has no Metal code path.
         """
         match device:
+            case None:
+                return Device.CUDA if torch.cuda.is_available() else Device.CPU
             case Device.CPU:
                 return device
             case Device.CUDA if torch.cuda.is_available():

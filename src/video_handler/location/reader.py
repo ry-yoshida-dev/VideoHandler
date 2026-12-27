@@ -33,12 +33,13 @@ FIXED_POINT_SCALE: Final[float] = 65536.0
 
 class VideoLocationReader:
     """
-    Reads where a MP4 or QuickTime video was recorded from its movie box, without decoding
-    or reading its media data: the `com.apple.quicktime.location.ISO6709` item of the
-    metadata, as iPhones write it, else the `©xyz` user data, as Android phones and cameras
-    write it, both a point of ISO 6709 (`Iso6709Parser`), else the 3GPP `loci` user data of
-    fixed-point degrees, as ffmpeg writes in MP4. The metadata may sit in the movie box or in
-    its user data.
+    Read where a MP4 or QuickTime video was recorded from its movie box.
+
+    The media data is neither read nor decoded. The first of these gives the location: the
+    `com.apple.quicktime.location.ISO6709` item of the metadata, as iPhones write it; the `©xyz`
+    user data, as Android phones and cameras write it, both a point of ISO 6709
+    (`Iso6709Parser`); the 3GPP `loci` user data of fixed-point degrees, as ffmpeg writes in MP4.
+    The metadata may sit in the movie box or in its user data.
     """
 
     def read(self, path: str | Path) -> VideoLocation | None:

@@ -1,0 +1,8 @@
+backend: torchcodec
+torchcodec_options:
+  device: null
+  codec: null
+  pixel_format: null
+  crf: null
+  preset: null
+  batch_size: 16
