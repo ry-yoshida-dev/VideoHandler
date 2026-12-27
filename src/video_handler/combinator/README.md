@@ -8,7 +8,7 @@ Tile several videos into one grid video, read and written with any backend.
 
 | Component | Description |
 |-----------|-------------|
-| [core.py](core.py) | `VideoCombinator`: reads, composes and writes |
+| [video_combinator.py](video_combinator.py) | `VideoCombinator`: reads, composes and writes |
 | [parameters.py](parameters.py) | `VideoCombinatorParameters`: rows, cell size, stop criteria, output limit, padding color |
 | [stop_criteria.py](stop_criteria.py) | `StopCriteria`: `SHORTEST_VIDEO_END` / `LONGEST_VIDEO_END` |
 | [grid_layout.py](grid_layout.py) | `GridLayout`: row-major placement of frames on a canvas |
