@@ -86,6 +86,20 @@ Frames are addressed by index exactly, also where the frame rate varies. On very
 large files `SeekMode.APPROXIMATE` in the options of either backend avoids
 scanning the file, at the risk of returning another frame.
 
+The frame rate in the metadata is an average. `read_frame_seconds` returns when
+each frame is shown, or None when the file does not tell:
+
+```python
+import numpy as np
+
+with OpenCVVideoReader("input.mp4") as reader:
+    seconds = reader.read_frame_seconds()
+    if seconds is not None:
+        frame_at_3_seconds = reader.read_frame_at(
+            int(np.searchsorted(seconds, 3.0, side="right")) - 1
+        )
+```
+
 ### Writing
 
 ```python

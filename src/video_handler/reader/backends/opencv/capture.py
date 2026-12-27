@@ -3,9 +3,9 @@ import cv2
 from ....frame import FrameConverter
 from ....metadata import VideoMetadata
 from ....types import BGRFrame
+from ...frame_timeline import FrameTimeline
+from ...frame_timeline_scanner import FrameTimelineScanner
 from ...seek_mode import SeekMode
-from .frame_timeline import FrameTimeline
-from .frame_timeline_scanner import FrameTimelineScanner
 from .options import OpenCVReadOptions
 
 FIRST_SEEK_MARGIN: int = 16

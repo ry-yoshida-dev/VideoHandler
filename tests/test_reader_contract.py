@@ -1,6 +1,7 @@
 import pytest
 
 from video_handler import VideoBackend, VideoFrameReader, VideoReadParameters
+from video_handler.reader.frame_timeline_scanner import FrameTimelineScanner
 
 from .conftest import (
     SAMPLE_FPS,
@@ -86,6 +87,20 @@ class TestReaderContract:
         with build_factory(backend).build(sample_video_path) as reader, pytest.raises(IndexError):
             reader.read_frame_at(SAMPLE_FRAME_COUNT + 10)
 
+    def test_frame_seconds(self, sample_video_path: str, backend: VideoBackend) -> None:
+        with build_factory(backend).build(sample_video_path) as reader:
+            seconds = reader.read_frame_seconds()
+        assert seconds is not None
+        expected = [index / SAMPLE_FPS for index in range(SAMPLE_FRAME_COUNT)]
+        assert seconds.tolist() == pytest.approx(expected)
+
+    def test_frame_seconds_are_none_where_the_file_has_no_times(
+        self, sample_video_path: str, backend: VideoBackend, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(FrameTimelineScanner, "timeline", None)
+        with build_factory(backend).build(sample_video_path) as reader:
+            assert reader.read_frame_seconds() is None
+
     def test_missing_file(self, backend: VideoBackend) -> None:
         with pytest.raises(FileNotFoundError):
             build_factory(backend).build("missing.mp4")
@@ -104,6 +119,8 @@ class TestReaderContract:
             reader.skip()
         with pytest.raises(RuntimeError):
             reader.read_frame_at(0)
+        with pytest.raises(RuntimeError):
+            reader.read_frame_seconds()
 
     def test_random_access_rejects_a_negative_index(
         self, sample_video_path: str, backend: VideoBackend

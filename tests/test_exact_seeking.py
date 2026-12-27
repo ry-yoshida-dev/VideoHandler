@@ -11,7 +11,7 @@ from video_handler import (
     VideoBackend,
     VideoReadParameters,
 )
-from video_handler.reader.backends.opencv.frame_timeline_scanner import FrameTimelineScanner
+from video_handler.reader.frame_timeline_scanner import FrameTimelineScanner
 
 from .conftest import (
     SAMPLE_FRAME_COUNT,
@@ -72,6 +72,16 @@ class TestExactSeeking:
         assert timeline.frame_count == SAMPLE_FRAME_COUNT
         assert not timeline.is_uniform
         assert timeline.milliseconds[11] == pytest.approx(500 / 0.6, abs=1)
+
+    def test_frame_seconds_follow_a_variable_frame_rate(
+        self, variable_video_path: str, backend: VideoBackend
+    ) -> None:
+        with build_factory(backend).build(variable_video_path) as reader:
+            seconds = reader.read_frame_seconds()
+        assert seconds is not None
+        expected = [*(i / 30 for i in range(10)), *(1 / 3 + i / 2 for i in range(10))]
+        expected += [16 / 3 + i / 60 for i in range(10)]
+        assert seconds.tolist() == pytest.approx(expected, abs=2e-3)
 
     def test_steps_that_seek_with_variable_frame_rate(self, variable_video_path: str) -> None:
         parameters = VideoReadParameters(start_frame=4, frame_step=7)
