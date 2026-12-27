@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import logging
 from contextlib import ExitStack
+from pathlib import Path
 
 from ..frame import FrameConverter
 from ..reader import VideoFrameReader, VideoReaderFactory, VideoReadParameters
 from ..types import BGRFrame, VideoFrame
-from ..writer import OpenCVVideoWriter, OpenCVWriteOptions, VideoWriteParameters
+from ..writer import VideoWriteParameters, VideoWriterFactory
 from .grid_layout import GridLayout
 from .parameters import VideoCombinatorParameters
 from .stop_criteria import StopCriteria
@@ -19,7 +20,9 @@ class VideoCombinator:
     Combine several videos into one grid-layout video.
 
     Inputs are decoded with any backend through `VideoReaderFactory`, converted
-    to BGR, letterboxed into cells and encoded with `OpenCVVideoWriter`.
+    to BGR, letterboxed into cells and encoded with any backend through
+    `VideoWriterFactory`. Inputs are combined frame by frame, whatever their
+    frame rates.
 
     Attributes
     ----------
@@ -35,8 +38,8 @@ class VideoCombinator:
         Frames read from each input.
     write_parameters : VideoWriteParameters
         Output frame rate.
-    write_options : OpenCVWriteOptions
-        Output codec and frame-label settings.
+    writer_factory : VideoWriterFactory
+        Builds the writer of the output.
     """
 
     def __init__(
@@ -47,7 +50,7 @@ class VideoCombinator:
         reader_factory: VideoReaderFactory = VideoReaderFactory(),
         read_parameters: VideoReadParameters = VideoReadParameters(),
         write_parameters: VideoWriteParameters = VideoWriteParameters(),
-        write_options: OpenCVWriteOptions = OpenCVWriteOptions(),
+        writer_factory: VideoWriterFactory = VideoWriterFactory(),
     ) -> None:
         """
         Configure the combinator; no file is opened until `combine`.
@@ -66,23 +69,25 @@ class VideoCombinator:
             Frames read from each input, by default every frame.
         write_parameters : VideoWriteParameters, optional
             Output frame rate.
-        write_options : OpenCVWriteOptions, optional
-            Output codec and frame-label settings.
+        writer_factory : VideoWriterFactory, optional
+            Builds the writer of the output, by default with OpenCV.
 
         Raises
         ------
         ValueError
-            If `video_paths` is empty.
+            If `video_paths` is empty or contains `output_path`.
         """
         if not video_paths:
             raise ValueError("video_paths must contain at least one path")
+        if Path(output_path).resolve() in {Path(path).resolve() for path in video_paths}:
+            raise ValueError(f"output_path must not be one of the inputs, got {output_path}")
         self.video_paths: list[str] = video_paths
         self.output_path: str = output_path
         self.parameters: VideoCombinatorParameters = parameters
         self.reader_factory: VideoReaderFactory = reader_factory
         self.read_parameters: VideoReadParameters = read_parameters
         self.write_parameters: VideoWriteParameters = write_parameters
-        self.write_options: OpenCVWriteOptions = write_options
+        self.writer_factory: VideoWriterFactory = writer_factory
         self._layout: GridLayout = GridLayout(len(video_paths), parameters)
 
     def combine(self) -> int:
@@ -100,7 +105,7 @@ class VideoCombinator:
                 for path in self.video_paths
             ]
             writer = stack.enter_context(
-                OpenCVVideoWriter(self.output_path, self.write_parameters, self.write_options)
+                self.writer_factory.build(self.output_path, self.write_parameters)
             )
             while not self._is_output_limit_reached(writer.written_frame_count):
                 frames = [self._next_bgr_frame(reader) for reader in readers]
@@ -167,7 +172,15 @@ class VideoCombinator:
         return None if frame is None else FrameConverter.to_bgr(frame)
 
     def __str__(self) -> str:
+        """
+        Describe the combinator by its files and layout.
+
+        Returns
+        -------
+        str
+            Inputs, output and parameters.
+        """
         return (
             f"VideoCombinator(video_paths={self.video_paths}, "
-            f"output_path={self.output_path}, parameters={self.parameters})"
+            + f"output_path={self.output_path}, parameters={self.parameters})"
         )

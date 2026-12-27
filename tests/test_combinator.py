@@ -1,13 +1,20 @@
 from pathlib import Path
 
+import numpy as np
+import pytest
+from torch_modules import Device
+
 from video_handler import (
     OpenCVVideoReader,
     StopCriteria,
+    TorchCodecWriteOptions,
     VideoBackend,
     VideoCombinator,
     VideoCombinatorParameters,
     VideoReadParameters,
+    VideoWriterFactory,
 )
+from video_handler.combinator.letterbox import LetterboxResizer
 
 from .conftest import SAMPLE_FRAME_COUNT, build_factory, output_path_in
 
@@ -48,3 +55,30 @@ class TestVideoCombinator:
             ),
         )
         assert limited.combine() == 5
+
+    def test_writes_with_the_chosen_backend(self, tmp_path: Path, sample_video_path: str) -> None:
+        output_path = output_path_in(tmp_path, "torchcodec.mp4")
+        combinator = VideoCombinator(
+            video_paths=[sample_video_path] * 2,
+            output_path=output_path,
+            parameters=VideoCombinatorParameters(rows=1, cell_height=48, cell_width=64),
+            writer_factory=VideoWriterFactory(
+                VideoBackend.TORCHCODEC,
+                torchcodec_options=TorchCodecWriteOptions(device=Device.CPU, crf=10.0),
+            ),
+        )
+        assert combinator.combine() == SAMPLE_FRAME_COUNT
+        with OpenCVVideoReader(output_path) as reader:
+            assert (reader.metadata.height, reader.metadata.width) == (48, 128)
+
+    def test_refuses_to_overwrite_an_input(self, sample_video_path: str) -> None:
+        with pytest.raises(ValueError):
+            VideoCombinator([sample_video_path], sample_video_path)
+
+
+class TestLetterboxResizer:
+    @pytest.mark.parametrize("scale", [3, 7, 11, 13])
+    def test_matching_aspect_ratio_leaves_no_padding(self, scale: int) -> None:
+        resizer = LetterboxResizer(height=49, width=147, padding_color=(0, 0, 0))
+        frame = np.full((49 * scale, 147 * scale, 3), 255, dtype=np.uint8)
+        assert resizer.resize(frame).min() == 255

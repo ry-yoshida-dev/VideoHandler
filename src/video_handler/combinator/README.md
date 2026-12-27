@@ -2,7 +2,7 @@
 
 ## Overview
 
-Tile several videos, read with any backend, into one grid video.
+Tile several videos into one grid video, read and written with any backend.
 
 ## Components
 

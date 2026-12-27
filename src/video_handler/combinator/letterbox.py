@@ -6,9 +6,7 @@ from ..types import BGRFrame
 
 
 class LetterboxResizer:
-    """
-    Fit frames into a fixed size, preserving aspect ratio and padding the rest.
-    """
+    """Fit frames into a fixed size, preserving aspect ratio and padding the rest."""
 
     def __init__(self, height: int, width: int, padding_color: tuple[int, int, int]) -> None:
         """
@@ -56,10 +54,12 @@ class LetterboxResizer:
         if (source_height, source_width) == (self._height, self._width):
             return frame
         ratio = min(self._width / source_width, self._height / source_height)
-        resized_width = max(1, int(source_width * ratio))
-        resized_height = max(1, int(source_height * ratio))
+        resized_width = max(1, round(source_width * ratio))
+        resized_height = max(1, round(source_height * ratio))
+        # Area averaging avoids aliasing when shrinking, but only repeats pixels when enlarging.
+        interpolation = cv2.INTER_AREA if ratio < 1 else cv2.INTER_LINEAR
         resized_frame = FrameConverter.as_bgr_frame(
-            cv2.resize(frame, (resized_width, resized_height), interpolation=cv2.INTER_AREA)
+            cv2.resize(frame, (resized_width, resized_height), interpolation=interpolation)
         )
         canvas = self.blank()
         y_offset = (self._height - resized_height) // 2
