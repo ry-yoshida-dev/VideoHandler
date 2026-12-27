@@ -8,7 +8,7 @@ from ..frame import FrameConverter
 from ..reader import VideoFrameReader, VideoReaderFactory, VideoReadParameters
 from ..types import BGRFrame, VideoFrame
 from ..writer import VideoWriteParameters, VideoWriterFactory
-from .grid_layout import GridLayout
+from .grid_composer import GridComposer
 from .parameters import VideoCombinatorParameters
 from .stop_criteria import StopCriteria
 
@@ -88,7 +88,7 @@ class VideoCombinator:
         self.read_parameters: VideoReadParameters = read_parameters
         self.write_parameters: VideoWriteParameters = write_parameters
         self.writer_factory: VideoWriterFactory = writer_factory
-        self._layout: GridLayout = GridLayout(len(video_paths), parameters)
+        self._composer: GridComposer = GridComposer(len(video_paths), parameters)
 
     def combine(self) -> int:
         """
@@ -111,7 +111,7 @@ class VideoCombinator:
                 frames = [self._next_bgr_frame(reader) for reader in readers]
                 if self._should_stop(frames):
                     break
-                writer.write(self._layout.compose(frames))
+                writer.write(self._composer.compose(frames))
             written_frame_count = writer.written_frame_count
         logger.info("Combined %d videos into %s", len(self.video_paths), self.output_path)
         return written_frame_count

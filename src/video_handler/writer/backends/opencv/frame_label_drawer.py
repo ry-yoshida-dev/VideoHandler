@@ -10,7 +10,7 @@ LABEL_OUTLINE_THICKNESS: int = 4
 LABEL_FILL_THICKNESS: int = 2
 
 
-class FrameLabelOverlay:
+class FrameLabelDrawer:
     """Draw an incrementing ``Frame: {n}`` label onto consecutive frames."""
 
     def __init__(self, start: int, step: int) -> None:

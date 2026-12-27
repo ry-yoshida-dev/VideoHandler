@@ -8,7 +8,7 @@ from ....frame import FrameConverter
 from ....types import BGRFrame, VideoFrame
 from ...parameters import VideoWriteParameters
 from ...video_writer import BaseVideoWriter
-from .frame_label import FrameLabelOverlay
+from .frame_label_drawer import FrameLabelDrawer
 from .options import OpenCVWriteOptions
 
 
@@ -45,8 +45,8 @@ class OpenCVVideoWriter(BaseVideoWriter[BGRFrame]):
         super().__init__(output_path, parameters)
         self.options: OpenCVWriteOptions = options
         self._writer: cv2.VideoWriter | None = None
-        self._frame_label: FrameLabelOverlay | None = (
-            FrameLabelOverlay(options.frame_label_start, options.frame_label_step)
+        self._frame_label_drawer: FrameLabelDrawer | None = (
+            FrameLabelDrawer(options.frame_label_start, options.frame_label_step)
             if options.is_frame_label_enabled
             else None
         )
@@ -76,7 +76,7 @@ class OpenCVVideoWriter(BaseVideoWriter[BGRFrame]):
     def _encode(self, frame: BGRFrame) -> None:
         if self._writer is not None:
             self._writer.write(
-                frame if self._frame_label is None else self._frame_label.draw(frame)
+                frame if self._frame_label_drawer is None else self._frame_label_drawer.draw(frame)
             )
 
     @override
