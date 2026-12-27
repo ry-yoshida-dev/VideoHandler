@@ -47,9 +47,7 @@ class VideoFrameWriter[FrameT](Protocol):
         ...
 
     def release(self) -> None:
-        """
-        Flush pending frames and finalize the file.
-        """
+        """Flush pending frames and finalize the file; writing afterwards raises `RuntimeError`."""
         ...
 
     def __enter__(self) -> Self:
@@ -69,7 +67,5 @@ class VideoFrameWriter[FrameT](Protocol):
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        """
-        Release the writer.
-        """
+        """Release the writer."""
         ...

@@ -12,8 +12,8 @@ over two backends:
 
 Readers of both backends implement the `VideoFrameReader` protocol and writers
 implement `VideoFrameWriter`, so backend-agnostic code picks a backend at
-runtime with `VideoReaderFactory`. `FrameConverter` converts frames between the
-two layouts, and `VideoCombinator` tiles several videos into one grid video.
+runtime with `VideoReaderFactory` and `VideoWriterFactory`. Writers take frames
+of either layout, `FrameConverter` converts between the two, and `VideoCombinator` tiles several videos into one grid video.
 `VideoLocationReader` reads where a MP4 or QuickTime video was recorded from its
 container, without decoding it.
 
@@ -82,6 +82,10 @@ with factory.build("input.mp4") as reader:
         ...
 ```
 
+Frames are addressed by index exactly, also where the frame rate varies. On very
+large files `SeekMode.APPROXIMATE` in the options of either backend avoids
+scanning the file, at the risk of returning another frame.
+
 ### Writing
 
 ```python
@@ -94,6 +98,17 @@ options = OpenCVWriteOptions(codec=VideoCodec.MP4V, is_frame_label_enabled=True)
 with OpenCVVideoWriter("output.mp4", VideoWriteParameters(fps=30), options) as writer:
     for _ in range(100):
         writer.write(np.zeros((480, 640, 3), dtype=np.uint8))
+```
+
+Quality, preset and pixel format are options of the torchcodec backend:
+
+```python
+from video_handler import TorchCodecWriteOptions, VideoBackend, VideoWriterFactory
+
+factory = VideoWriterFactory(
+    backend=VideoBackend.TORCHCODEC,
+    torchcodec_options=TorchCodecWriteOptions(codec="libx264", pixel_format="yuv420p", crf=20.0),
+)
 ```
 
 ### Location
@@ -122,4 +137,21 @@ combinator = VideoCombinator(
     ),
 )
 written_frame_count = combinator.combine()
+```
+
+### Configuration
+
+Every settings class builds from a YAML or Hydra section with
+[DataclassInitializer](https://github.com/ry-yoshida-dev/DataclassInitializer);
+[config/](src/video_handler/config/README.md) holds presets of the defaults.
+
+```python
+from dataclass_initializer import DataclassInitializer
+
+from video_handler import VideoReaderFactory
+
+factory = DataclassInitializer.build(
+    VideoReaderFactory,
+    {"backend": "opencv", "opencv_options": {"is_prefetch_enabled": True}},
+)
 ```

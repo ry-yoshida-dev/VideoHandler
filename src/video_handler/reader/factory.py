@@ -1,11 +1,17 @@
 from dataclasses import dataclass, field
 
+from parameter_validator import ParameterValidator
+
 from ..backend import VideoBackend
 from ..types import VideoFrame
-from .opencv import OpenCVReadOptions, OpenCVVideoReader
+from .backends import (
+    OpenCVReadOptions,
+    OpenCVVideoReader,
+    TorchCodecReadOptions,
+    TorchCodecVideoReader,
+)
 from .parameters import VideoReadParameters
 from .protocol import VideoFrameReader
-from .torchcodec import TorchCodecReadOptions, TorchCodecVideoReader
 
 
 @dataclass(frozen=True)
@@ -26,6 +32,21 @@ class VideoReaderFactory:
     backend: VideoBackend = VideoBackend.OPENCV
     opencv_options: OpenCVReadOptions = field(default_factory=OpenCVReadOptions)
     torchcodec_options: TorchCodecReadOptions = field(default_factory=TorchCodecReadOptions)
+
+    def __post_init__(self) -> None:
+        """
+        Validate the settings.
+
+        Raises
+        ------
+        TypeError
+            If the backend or the options have the wrong type.
+        """
+        ParameterValidator.require_instances(VideoBackend, backend=self.backend)
+        ParameterValidator.require_instances(OpenCVReadOptions, opencv_options=self.opencv_options)
+        ParameterValidator.require_instances(
+            TorchCodecReadOptions, torchcodec_options=self.torchcodec_options
+        )
 
     def build(
         self,

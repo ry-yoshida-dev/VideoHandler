@@ -1,0 +1,6 @@
+backend: opencv
+opencv_options:
+  codec: mp4v
+  is_frame_label_enabled: false
+  frame_label_start: 0
+  frame_label_step: 1

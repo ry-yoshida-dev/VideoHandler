@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from parameter_validator import ParameterValidator
+
 
 @dataclass(frozen=True)
 class VideoReadParameters:
@@ -27,9 +29,16 @@ class VideoReadParameters:
 
         Raises
         ------
+        TypeError
+            If any parameter has the wrong type.
         ValueError
             If any parameter is out of range.
         """
+        ParameterValidator.require_integers(
+            start_frame=self.start_frame,
+            frame_step=self.frame_step,
+            stop_frame=self.stop_frame,
+        )
         if self.start_frame < 0:
             raise ValueError(f"start_frame must be non-negative, got {self.start_frame}")
         if self.frame_step < 1:

@@ -1,0 +1,8 @@
+backend: torchcodec
+torchcodec_options:
+  device: null
+  decode_run_length: 16
+  is_prefetch_enabled: false
+  prefetch_queue_size: 2
+  seek_mode: exact
+  ffmpeg_thread_count: 1

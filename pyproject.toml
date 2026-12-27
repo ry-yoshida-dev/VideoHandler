@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=61.0"]
+requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,27 +10,21 @@ authors = [
 ]
 description = "Backend-agnostic video reading and writing over OpenCV and torchcodec."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Typing :: Typed",
 ]
 dependencies = [
-    "numpy",
-    "opencv-contrib-python",
-    "torch",
-    "torchcodec",
-    "torch_modules>=0.0.1",
-]
-
-[project.optional-dependencies]
-dev = [
-    "basedpyright",
-    "mypy",
-    "pytest",
-    "ruff",
+    "numpy>=2.2",
+    "opencv-contrib-python>=4.10",
+    "parameter-validator>=0.1.0",
+    "torch>=2.11",
+    "torch-modules>=0.0.1",
+    "torchcodec>=0.16",
 ]
 
 [project.urls]
@@ -41,7 +35,18 @@ Homepage = "https://github.com/ry-yoshida-dev/VideoHandler"
 where = ["src"]
 
 [tool.setuptools.package-data]
-video_handler = ["py.typed"]
+video_handler = ["py.typed", "config/**/*.yaml"]
+
+[dependency-groups]
+dev = [
+    "basedpyright",
+    "dataclass-initializer>=0.2.0",
+    "dictconfig-handler>=0.2.0",
+    "mypy",
+    "omegaconf>=2.3",
+    "pytest",
+    "ruff",
+]
 
 [tool.mypy]
 files = ["src", "tests"]
@@ -65,34 +70,41 @@ line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "ISC"]
+select = ["E", "F", "I", "UP", "B", "SIM", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Only public classes, methods and functions need docstrings.
+ignore = ["D100", "D104"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = [
     "video_handler.combinator.parameters.VideoCombinatorParameters",
     "video_handler.reader.VideoReaderFactory",
     "video_handler.reader.VideoReadParameters",
-    "video_handler.reader.factory.VideoReaderFactory",
-    "video_handler.reader.opencv.options.OpenCVReadOptions",
+    "video_handler.reader.backends.opencv.options.OpenCVReadOptions",
+    "video_handler.reader.backends.torchcodec.options.TorchCodecReadOptions",
     "video_handler.reader.parameters.VideoReadParameters",
-    "video_handler.reader.torchcodec.options.TorchCodecReadOptions",
-    "video_handler.writer.OpenCVWriteOptions",
     "video_handler.writer.VideoWriteParameters",
-    "video_handler.writer.opencv.options.OpenCVWriteOptions",
+    "video_handler.writer.VideoWriterFactory",
+    "video_handler.writer.backends.opencv.options.OpenCVWriteOptions",
+    "video_handler.writer.backends.torchcodec.options.TorchCodecWriteOptions",
     "video_handler.writer.parameters.VideoWriteParameters",
-    "video_handler.writer.torchcodec.options.TorchCodecWriteOptions",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+filterwarnings = ["error"]
 
 [tool.uv]
 exclude-newer = "7 days"
+exclude-newer-package = {dataclass-initializer = false, dictconfig-handler = false, parameter-validator = false, torch-modules = false}
 
 # On Linux, torch and torchcodec come from the PyTorch CUDA 13.2 index, so torchcodec decodes and encodes on the GPU
 # and both always match each other. Elsewhere they come from PyPI.
-exclude-newer-package = {torch-modules = false}
-
 [[tool.uv.index]]
 name = "pytorch-cu132"
 url = "https://download.pytorch.org/whl/cu132"
@@ -105,4 +117,7 @@ url = "https://ry-yoshida-dev.github.io/python-index/simple/"
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux'" }]
 torchcodec = [{ index = "pytorch-cu132", marker = "sys_platform == 'linux'" }]
+dataclass-initializer = {index = "ry-yoshida-dev"}
+dictconfig-handler = {index = "ry-yoshida-dev"}
+parameter-validator = {index = "ry-yoshida-dev"}
 torch-modules = {index = "ry-yoshida-dev"}

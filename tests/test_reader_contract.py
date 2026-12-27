@@ -1,6 +1,6 @@
 import pytest
 
-from video_handler import VideoBackend, VideoReadParameters
+from video_handler import VideoBackend, VideoFrameReader, VideoReadParameters
 
 from .conftest import (
     SAMPLE_FPS,
@@ -89,3 +89,28 @@ class TestReaderContract:
     def test_missing_file(self, backend: VideoBackend) -> None:
         with pytest.raises(FileNotFoundError):
             build_factory(backend).build("missing.mp4")
+
+    @pytest.mark.parametrize("is_prefetch_enabled", [False, True], ids=["direct", "prefetch"])
+    def test_a_released_reader_refuses_to_read(
+        self, sample_video_path: str, backend: VideoBackend, is_prefetch_enabled: bool
+    ) -> None:
+        reader = build_factory(backend, is_prefetch_enabled).build(sample_video_path)
+        next(reader)
+        reader.release()
+        reader.release()
+        with pytest.raises(RuntimeError):
+            next(reader)
+        with pytest.raises(RuntimeError):
+            reader.skip()
+        with pytest.raises(RuntimeError):
+            reader.read_frame_at(0)
+
+    def test_random_access_rejects_a_negative_index(
+        self, sample_video_path: str, backend: VideoBackend
+    ) -> None:
+        with build_factory(backend).build(sample_video_path) as reader, pytest.raises(IndexError):
+            reader.read_frame_at(-1)
+
+    def test_implements_the_protocol(self, sample_video_path: str, backend: VideoBackend) -> None:
+        with build_factory(backend).build(sample_video_path) as reader:
+            assert isinstance(reader, VideoFrameReader)

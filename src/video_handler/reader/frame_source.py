@@ -4,9 +4,7 @@ from ..frame import IndexedFrame
 
 
 class FrameSource[FrameT](Protocol):
-    """
-    Producer of consecutive frames that a reader or a prefetch buffer consumes.
-    """
+    """Producer of consecutive frames that a reader or a prefetch buffer consumes."""
 
     @property
     def is_exhausted(self) -> bool:
@@ -43,7 +41,5 @@ class FrameSource[FrameT](Protocol):
         ...
 
     def release(self) -> None:
-        """
-        Release the resources the source holds.
-        """
+        """Release the resources the source holds."""
         ...

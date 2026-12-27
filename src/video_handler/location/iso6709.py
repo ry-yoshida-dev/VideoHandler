@@ -17,10 +17,11 @@ MAXIMUM_LONGITUDE: Final[float] = 180.0
 
 class Iso6709Parser:
     """
-    Reads a point written in ISO 6709, as video containers record where they were made:
-    `+35.6812+139.7671+012.345/`. Degrees may be written whole or as degrees and minutes
-    (`+3540.87`) or degrees, minutes and seconds (`+354052.2`), told apart by the number of
-    integer digits.
+    Read a point written in ISO 6709, as video containers record where they were made.
+
+    An example is `+35.6812+139.7671+012.345/`. Degrees may be written whole or as degrees and
+    minutes (`+3540.87`) or degrees, minutes and seconds (`+354052.2`), told apart by the number
+    of integer digits.
     """
 
     @classmethod

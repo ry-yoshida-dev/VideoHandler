@@ -8,6 +8,7 @@ from .metadata import VideoMetadata
 from .reader import (
     OpenCVReadOptions,
     OpenCVVideoReader,
+    SeekMode,
     TorchCodecReadOptions,
     TorchCodecVideoReader,
     VideoFrameReader,
@@ -23,6 +24,7 @@ from .writer import (
     VideoCodec,
     VideoFrameWriter,
     VideoWriteParameters,
+    VideoWriterFactory,
 )
 
 __all__ = [
@@ -35,6 +37,7 @@ __all__ = [
     "OpenCVVideoWriter",
     "OpenCVWriteOptions",
     "RGBTensorFrame",
+    "SeekMode",
     "StopCriteria",
     "TorchCodecReadOptions",
     "TorchCodecVideoReader",
@@ -53,4 +56,5 @@ __all__ = [
     "VideoReadParameters",
     "VideoReaderFactory",
     "VideoWriteParameters",
+    "VideoWriterFactory",
 ]

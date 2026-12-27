@@ -37,7 +37,9 @@ class VideoFrameReader[FrameT](Protocol):
         Returns
         -------
         bool
-            True once the next `__next__` would raise `StopIteration`.
+            True once the end of the range is reached or decoding has ended. While
+            it is False, `__next__` can still raise `StopIteration` when the video
+            holds fewer frames than its container reports.
         """
         ...
 
@@ -87,14 +89,13 @@ class VideoFrameReader[FrameT](Protocol):
         Returns
         -------
         int
-            Frame count reported by the container.
+            Frame count of `metadata`.
         """
         ...
 
     def skip(self) -> None:
         """
-        Advance past the next frame without returning it, decoding it only if
-        the backend cannot avoid that.
+        Advance past the next frame, decoding it only if that cannot be avoided.
 
         Raises
         ------
@@ -104,9 +105,7 @@ class VideoFrameReader[FrameT](Protocol):
         ...
 
     def reset(self) -> None:
-        """
-        Rewind iteration to `start_frame`.
-        """
+        """Rewind iteration to `start_frame`."""
         ...
 
     def read_frame_at(self, frame_index: int) -> FrameT:
@@ -131,9 +130,7 @@ class VideoFrameReader[FrameT](Protocol):
         ...
 
     def release(self) -> None:
-        """
-        Release every resource the reader holds.
-        """
+        """Release every resource the reader holds; reading afterwards raises `RuntimeError`."""
         ...
 
     def __enter__(self) -> Self:
@@ -153,7 +150,5 @@ class VideoFrameReader[FrameT](Protocol):
         exc_value: BaseException | None,
         traceback: TracebackType | None,
     ) -> None:
-        """
-        Release the reader.
-        """
+        """Release the reader."""
         ...
