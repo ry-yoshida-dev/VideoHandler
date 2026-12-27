@@ -7,7 +7,7 @@ from .letterbox import LetterboxResizer
 from .parameters import VideoCombinatorParameters
 
 
-class GridLayout:
+class GridComposer:
     """
     Tile one frame per input video into a row-major grid canvas.
 

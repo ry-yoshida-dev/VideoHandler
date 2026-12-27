@@ -11,4 +11,4 @@
 | [video_writer.py](video_writer.py) | `OpenCVVideoWriter` |
 | [options.py](options.py) | `OpenCVWriteOptions`: codec and frame-label settings |
 | [codec.py](codec.py) | `VideoCodec`: FourCC enum with `.fourcc` |
-| [frame_label.py](frame_label.py) | `FrameLabelOverlay`: draws `Frame: {n}` onto a copy of each frame |
+| [frame_label_drawer.py](frame_label_drawer.py) | `FrameLabelDrawer`: draws `Frame: {n}` onto a copy of each frame |
