@@ -105,6 +105,7 @@ exclude-newer-package = {dataclass-initializer = false, dictconfig-handler = fal
 
 # On Linux, torch and torchcodec come from the PyTorch CUDA 13.2 index, so torchcodec decodes and encodes on the GPU
 # and both always match each other. Elsewhere they come from PyPI.
+
 [[tool.uv.index]]
 name = "pytorch-cu132"
 url = "https://download.pytorch.org/whl/cu132"
