@@ -10,7 +10,6 @@ from ...prefetch import PrefetchBuffer
 from ...video_reader import BaseVideoReader
 from .capture import OpenCVCapture
 from .cursor import OpenCVFrameCursor
-from .frame_timeline_scanner import FrameTimelineScanner
 from .options import OpenCVReadOptions
 
 
@@ -54,7 +53,6 @@ class OpenCVVideoReader(BaseVideoReader[BGRFrame]):
         """
         super().__init__(video_path, parameters)
         self.options: OpenCVReadOptions = options
-        self._timeline_scanner: FrameTimelineScanner = FrameTimelineScanner(video_path)
         self._random_access_capture: OpenCVCapture = self._open_capture()
         self._metadata: VideoMetadata = self._random_access_capture.metadata
 

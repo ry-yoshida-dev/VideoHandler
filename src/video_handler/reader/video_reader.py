@@ -5,8 +5,12 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
+import numpy as np
+from numpy.typing import NDArray
+
 from ..metadata import VideoMetadata
 from .frame_source import FrameSource
+from .frame_timeline_scanner import FrameTimelineScanner
 from .parameters import VideoReadParameters
 
 
@@ -46,6 +50,7 @@ class BaseVideoReader[FrameT](ABC):
             raise FileNotFoundError(f"The video file does not exist: {video_path}")
         self.video_path: str = video_path
         self.parameters: VideoReadParameters = parameters
+        self._timeline_scanner: FrameTimelineScanner = FrameTimelineScanner(video_path)
         self._source: FrameSource[FrameT] | None = None
         self._last_frame_index: int | None = None
         self._is_released: bool = False
@@ -244,6 +249,28 @@ class BaseVideoReader[FrameT](ABC):
         if frame_index < 0:
             raise IndexError(f"frame_index must be non-negative, got {frame_index}")
         return self._decode_frame_at(frame_index)
+
+    def read_frame_seconds(self) -> NDArray[np.float64] | None:
+        """
+        Return when each frame is shown, without decoding the video.
+
+        The file is scanned on the first call, and the times are kept for the next ones.
+
+        Returns
+        -------
+        NDArray[np.float64] | None
+            Seconds from the first frame, by frame index and strictly ascending, or None
+            when the file does not tell them. Where the frame rate is constant, they can
+            run past the last frame.
+
+        Raises
+        ------
+        RuntimeError
+            If the reader has been released.
+        """
+        self._require_open()
+        timeline = self._timeline_scanner.timeline
+        return None if timeline is None else timeline.seconds
 
     def release(self) -> None:
         """Stop prefetching and release every decoder. Calling it again has no effect."""

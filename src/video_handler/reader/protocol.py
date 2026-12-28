@@ -2,6 +2,9 @@ from collections.abc import Iterator
 from types import TracebackType
 from typing import Protocol, Self, runtime_checkable
 
+import numpy as np
+from numpy.typing import NDArray
+
 from ..metadata import VideoMetadata
 
 
@@ -126,6 +129,22 @@ class VideoFrameReader[FrameT](Protocol):
         ------
         IndexError
             If the index lies outside the video.
+        """
+        ...
+
+    def read_frame_seconds(self) -> NDArray[np.float64] | None:
+        """
+        Return when each frame is shown, without decoding the video.
+
+        `VideoMetadata.fps` is an average, so only these times tell which frame is shown at
+        a given time where the frame rate varies. The file is scanned on the first call.
+
+        Returns
+        -------
+        NDArray[np.float64] | None
+            Seconds from the first frame, by frame index and strictly ascending, or None
+            when the file does not tell them. Where the frame rate is constant, they can
+            run past the last frame.
         """
         ...
 

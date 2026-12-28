@@ -68,6 +68,19 @@ class FrameTimeline:
         return int(self.milliseconds.size)
 
     @property
+    def seconds(self) -> NDArray[np.float64]:
+        """
+        Return when each frame is shown, counted from the first frame.
+
+        Returns
+        -------
+        NDArray[np.float64]
+            Seconds of each frame, the first being 0.
+        """
+        seconds: NDArray[np.float64] = (self.milliseconds - self.milliseconds[0]) / 1000
+        return seconds
+
+    @property
     def is_uniform(self) -> bool:
         """
         Return whether every frame lies on a constant frame rate, up to rounding.
