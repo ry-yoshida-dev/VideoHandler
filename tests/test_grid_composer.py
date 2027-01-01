@@ -55,6 +55,7 @@ class TestLetterboxResizer:
         expected[rows, columns] = 200
         np.testing.assert_array_equal(resized, expected)
 
-    def test_an_extreme_ratio_keeps_one_pixel(self) -> None:
-        resized = LetterboxResizer(10, 10, (0, 0, 0)).resize(uniform(1, 1000, 200))
+    @pytest.mark.parametrize("source", [(1, 1000), (1000, 1)])
+    def test_an_extreme_ratio_keeps_one_pixel(self, source: tuple[int, int]) -> None:
+        resized = LetterboxResizer(10, 10, (0, 0, 0)).resize(uniform(*source, 200))
         assert (resized == 200).all(axis=2).sum() == 10

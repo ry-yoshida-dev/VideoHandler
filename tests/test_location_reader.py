@@ -144,6 +144,18 @@ def test_the_edges_of_the_globe_are_points(text: str) -> None:
     assert (abs(parsed.latitude), abs(parsed.longitude)) == (90.0, 180.0)
 
 
+@pytest.mark.parametrize("text", ["+90.1+000.0/", "-90.1+000.0/", "+00.0+180.1/", "+00.0-180.1/"])
+def test_points_just_outside_the_globe_are_rejected(text: str) -> None:
+    with pytest.raises(ValueError, match="outside the globe"):
+        Iso6709Parser.parse(text)
+
+
+def test_seconds_are_a_3600th_of_a_degree() -> None:
+    location = Iso6709Parser.parse("+100036-1000018/")
+    assert location.latitude == pytest.approx(10.01, abs=1e-9)
+    assert location.longitude == pytest.approx(-100.005, abs=1e-9)
+
+
 def large_box(kind: bytes, payload: bytes) -> bytes:
     return struct.pack(">I4sQ", 1, kind, len(payload) + 16) + payload
 
