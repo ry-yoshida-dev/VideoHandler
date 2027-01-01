@@ -6,17 +6,19 @@ from torch_modules import Device
 
 from video_handler import (
     OpenCVVideoReader,
+    OpenCVVideoWriter,
     StopCriteria,
     TorchCodecWriteOptions,
     VideoBackend,
     VideoCombinator,
     VideoCombinatorParameters,
     VideoReadParameters,
+    VideoWriteParameters,
     VideoWriterFactory,
 )
 from video_handler.combinator.letterbox import LetterboxResizer
 
-from .conftest import SAMPLE_FRAME_COUNT, build_factory, output_path_in
+from .conftest import INTENSITY_PER_FRAME, SAMPLE_FRAME_COUNT, build_factory, output_path_in
 
 
 class TestVideoCombinator:
@@ -70,6 +72,49 @@ class TestVideoCombinator:
         assert combinator.combine() == SAMPLE_FRAME_COUNT
         with OpenCVVideoReader(output_path) as reader:
             assert (reader.metadata.height, reader.metadata.width) == (48, 128)
+
+    @pytest.mark.parametrize(
+        ("stop_criteria", "expected_count"),
+        [(StopCriteria.SHORTEST_VIDEO_END, 6), (StopCriteria.LONGEST_VIDEO_END, 30)],
+    )
+    def test_inputs_of_different_lengths(
+        self,
+        tmp_path: Path,
+        sample_video_path: str,
+        stop_criteria: StopCriteria,
+        expected_count: int,
+    ) -> None:
+        short_path = output_path_in(tmp_path, "short.mp4")
+        with OpenCVVideoWriter(short_path) as writer:
+            for _ in range(6):
+                writer.write(np.full((48, 64, 3), 250, dtype=np.uint8))
+        output_path = output_path_in(tmp_path, "grid.mp4")
+        combinator = VideoCombinator(
+            video_paths=[short_path, sample_video_path],
+            output_path=output_path,
+            parameters=VideoCombinatorParameters(
+                rows=1,
+                cell_height=48,
+                cell_width=64,
+                stop_criteria=stop_criteria,
+                padding_color=(0, 0, 0),
+            ),
+            write_parameters=VideoWriteParameters(fps=12.0),
+        )
+        assert combinator.combine() == expected_count
+        with OpenCVVideoReader(output_path) as reader:
+            assert reader.metadata.fps == pytest.approx(12.0)
+            assert reader.metadata.frame_count == expected_count
+            last_frame = reader.read_frame_at(expected_count - 1)
+        is_short_input_shown = float(last_frame[:, :60].mean()) > 200
+        assert is_short_input_shown == (stop_criteria is StopCriteria.SHORTEST_VIDEO_END)
+        # Encoding twice shifts the colors, but hardly the green channel.
+        green_level = float(last_frame[:, 68:, 1].mean())
+        assert round(green_level / INTENSITY_PER_FRAME) == expected_count - 1
+
+    def test_requires_an_input(self, tmp_path: Path) -> None:
+        with pytest.raises(ValueError):
+            VideoCombinator([], output_path_in(tmp_path, "grid.mp4"))
 
     def test_refuses_to_overwrite_an_input(self, sample_video_path: str) -> None:
         with pytest.raises(ValueError):

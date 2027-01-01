@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from video_handler import VideoBackend, VideoFrameReader, VideoReadParameters
@@ -131,3 +133,55 @@ class TestReaderContract:
     def test_implements_the_protocol(self, sample_video_path: str, backend: VideoBackend) -> None:
         with build_factory(backend).build(sample_video_path) as reader:
             assert isinstance(reader, VideoFrameReader)
+
+    @pytest.mark.parametrize("is_prefetch_enabled", [False, True], ids=["direct", "prefetch"])
+    def test_reading_and_skipping_mix(
+        self, sample_video_path: str, backend: VideoBackend, is_prefetch_enabled: bool
+    ) -> None:
+        factory = build_factory(backend, is_prefetch_enabled)
+        parameters = VideoReadParameters(start_frame=1, frame_step=2)
+        with factory.build(sample_video_path, parameters) as reader:
+            # Skips stay within a decode run of four frames, cross one, and leave one behind.
+            for skip_count, expected in ((0, 1), (1, 5), (2, 11), (5, 23), (0, 25)):
+                for _ in range(skip_count):
+                    reader.skip()
+                assert decode_frame_index(next(reader)) == expected
+                assert reader.last_frame_index == expected
+
+    @pytest.mark.parametrize(
+        "parameters",
+        [
+            VideoReadParameters(start_frame=SAMPLE_FRAME_COUNT),
+            VideoReadParameters(start_frame=5, stop_frame=5),
+        ],
+        ids=["past the end", "empty range"],
+    )
+    def test_an_empty_range_yields_nothing(
+        self, sample_video_path: str, backend: VideoBackend, parameters: VideoReadParameters
+    ) -> None:
+        with build_factory(backend).build(sample_video_path, parameters) as reader:
+            assert reader.is_exhausted
+            assert list(reader) == []
+            with pytest.raises(StopIteration):
+                reader.skip()
+
+    def test_the_last_frame_is_in_reach_and_the_next_is_not(
+        self, sample_video_path: str, backend: VideoBackend
+    ) -> None:
+        with build_factory(backend).build(sample_video_path) as reader:
+            last_frame = reader.read_frame_at(SAMPLE_FRAME_COUNT - 1)
+            assert decode_frame_index(last_frame) == SAMPLE_FRAME_COUNT - 1
+            with pytest.raises(IndexError):
+                reader.read_frame_at(SAMPLE_FRAME_COUNT)
+
+    def test_a_file_that_is_no_video_is_refused(
+        self, tmp_path: Path, backend: VideoBackend
+    ) -> None:
+        path = tmp_path / "text.mp4"
+        path.write_text("not a video")
+        with pytest.raises((ValueError, RuntimeError)):
+            build_factory(backend).build(str(path))
+
+    def test_text_form_names_the_file(self, sample_video_path: str, backend: VideoBackend) -> None:
+        with build_factory(backend).build(sample_video_path) as reader:
+            assert sample_video_path in str(reader)

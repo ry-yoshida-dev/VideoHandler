@@ -33,3 +33,15 @@ class TestFrameConverter:
     def test_as_rgb_tensor_frame_rejects_channel_last_layout(self) -> None:
         with pytest.raises(ValueError):
             FrameConverter.as_rgb_tensor_frame(torch.zeros((4, 6, 3), dtype=torch.uint8))
+
+    def test_to_rgb_tensor_accepts_both_layouts(self) -> None:
+        bgr_frame = np.random.default_rng(0).integers(0, 256, (4, 6, 3), dtype=np.uint8)
+        tensor = FrameConverter.to_rgb_tensor(bgr_frame)
+        assert tuple(tensor.shape) == (3, 4, 6)
+        np.testing.assert_array_equal(tensor[0].numpy(), bgr_frame[:, :, 2])
+        np.testing.assert_array_equal(tensor[2].numpy(), bgr_frame[:, :, 0])
+        assert torch.equal(FrameConverter.to_rgb_tensor(tensor), tensor)
+
+    def test_as_rgb_tensor_frame_rejects_wrong_dtype(self) -> None:
+        with pytest.raises(TypeError):
+            FrameConverter.as_rgb_tensor_frame(torch.zeros((3, 4, 6)))
