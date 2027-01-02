@@ -135,3 +135,137 @@ def test_reads_no_location_from_truncated_large_size_boxes(tmp_path: Path, conte
     path.write_bytes(content)
 
     assert VideoLocationReader().read(path) is None
+
+
+@pytest.mark.parametrize("text", ["+90+180/", "-90.0-180.0/"])
+def test_the_edges_of_the_globe_are_points(text: str) -> None:
+    parsed = Iso6709Parser.parse(text)
+
+    assert (abs(parsed.latitude), abs(parsed.longitude)) == (90.0, 180.0)
+
+
+@pytest.mark.parametrize("text", ["+90.1+000.0/", "-90.1+000.0/", "+00.0+180.1/", "+00.0-180.1/"])
+def test_points_just_outside_the_globe_are_rejected(text: str) -> None:
+    with pytest.raises(ValueError, match="outside the globe"):
+        Iso6709Parser.parse(text)
+
+
+def test_seconds_are_a_3600th_of_a_degree() -> None:
+    location = Iso6709Parser.parse("+100036-1000018/")
+    assert location.latitude == pytest.approx(10.01, abs=1e-9)
+    assert location.longitude == pytest.approx(-100.005, abs=1e-9)
+
+
+def large_box(kind: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I4sQ", 1, kind, len(payload) + 16) + payload
+
+
+def open_ended_box(kind: bytes, payload: bytes) -> bytes:
+    return struct.pack(">I4s", 0, kind) + payload
+
+
+def user_location() -> bytes:
+    encoded = TOKYO.encode()
+    return box(b"\xa9xyz", struct.pack(">HH", len(encoded), 0) + encoded)
+
+
+def test_reads_past_boxes_of_64_bit_size(tmp_path: Path) -> None:
+    path = tmp_path / "large.mp4"
+    movie = large_box(b"moov", large_box(b"free", bytes(3)) + large_box(b"udta", user_location()))
+    path.write_bytes(large_box(b"mdat", bytes(5)) + movie)
+
+    assert VideoLocationReader().read(path) == VideoLocation(35.6812, 139.7671, 12.5)
+
+
+def test_reads_boxes_reaching_to_the_end(tmp_path: Path) -> None:
+    path = tmp_path / "open.mp4"
+    movie = open_ended_box(b"moov", box(b"free", b"") + open_ended_box(b"udta", user_location()))
+    path.write_bytes(box(b"ftyp", b"qt  ") + movie)
+
+    assert VideoLocationReader().read(path) == VideoLocation(35.6812, 139.7671, 12.5)
+
+
+def test_an_oversized_movie_box_is_not_loaded(tmp_path: Path) -> None:
+    path = tmp_path / "oversized.mp4"
+    path.write_bytes(struct.pack(">I4s", (16 << 20) + 9, b"moov") + box(b"udta", user_location()))
+
+    assert VideoLocationReader().read(path) is None
+
+
+def quicktime_metadata(keys: bytes, items: bytes, prefix: bytes = b"") -> bytes:
+    return box(b"meta", prefix + box(b"hdlr", bytes(24)) + box(b"keys", keys) + box(b"ilst", items))
+
+
+def key_table(*names: bytes) -> bytes:
+    entries = b"".join(struct.pack(">I4s", len(name) + 8, b"mdta") + name for name in names)
+    return struct.pack(">II", 0, len(names)) + entries
+
+
+def item(index: int, text: str) -> bytes:
+    data = box(b"data", struct.pack(">II", 1, 0) + text.encode())
+    return box(struct.pack(">I", index), data)
+
+
+LOCATION_KEY: bytes = b"com.apple.quicktime.location.ISO6709"
+
+
+def test_reads_metadata_with_version_and_flags(tmp_path: Path) -> None:
+    metadata = quicktime_metadata(key_table(LOCATION_KEY), item(1, TOKYO), prefix=bytes(4))
+    path = write_video(tmp_path / "iso.mp4", box(b"moov", metadata))
+
+    assert VideoLocationReader().read(path) == VideoLocation(35.6812, 139.7671, 12.5)
+
+
+@pytest.mark.parametrize(
+    ("keys", "items"),
+    [
+        (key_table(LOCATION_KEY), item(1, "nowhere")),
+        (key_table(LOCATION_KEY), item(2, "+10+020/")),
+        (key_table(LOCATION_KEY), box(struct.pack(">I", 1), box(b"data", bytes(4)))),
+        (key_table(b"com.apple.quicktime.make"), item(1, "+10+020/")),
+        (struct.pack(">II", 0, 9) + key_table(b"make")[8:], item(1, "+10+020/")),
+        (struct.pack(">III4s", 0, 2, 7, b"mdta") + bytes(8), item(1, "+10+020/")),
+        (bytes(4), item(1, "+10+020/")),
+    ],
+    ids=["text", "no item", "short data", "no key", "missing keys", "broken key", "short keys"],
+)
+def test_unusable_metadata_leaves_the_user_data_location(
+    tmp_path: Path, keys: bytes, items: bytes
+) -> None:
+    movie = box(b"moov", quicktime_metadata(keys, items) + box(b"udta", user_location()))
+    path = write_video(tmp_path / "both.mp4", movie)
+
+    assert VideoLocationReader().read(path) == VideoLocation(35.6812, 139.7671, 12.5)
+
+
+def test_metadata_comes_before_user_data(tmp_path: Path) -> None:
+    metadata = quicktime_metadata(key_table(LOCATION_KEY), item(1, "+10+020/"))
+    path = write_video(
+        tmp_path / "both.mp4", box(b"moov", box(b"udta", user_location()) + metadata)
+    )
+
+    assert VideoLocationReader().read(path) == VideoLocation(10.0, 20.0, None)
+
+
+def test_reads_the_name_sign_and_altitude_of_3gpp_location_information(tmp_path: Path) -> None:
+    point = struct.pack(">iii", round(-70.5 * 65536), round(-33.25 * 65536), round(520.5 * 65536))
+    loci = box(
+        b"loci", bytes(4) + b"\x15\xc7" + b"Santiago\x00" + b"\x01" + point + b"earth\x00\x00"
+    )
+    path = write_video(tmp_path / "named.mp4", box(b"moov", box(b"udta", loci)))
+
+    assert VideoLocationReader().read(path) == VideoLocation(-33.25, -70.5, 520.5)
+
+
+@pytest.mark.parametrize(
+    "payload", [bytes(6) + b"name", bytes(4) + b"\x15\xc7" + b"\x00\x00" + bytes(11), b""]
+)
+def test_reads_no_location_from_truncated_3gpp_information(tmp_path: Path, payload: bytes) -> None:
+    path = write_video(tmp_path / "short.mp4", box(b"moov", box(b"udta", box(b"loci", payload))))
+
+    assert VideoLocationReader().read(path) is None
+
+
+def test_missing_video_raises(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        VideoLocationReader().read(tmp_path / "missing.mp4")

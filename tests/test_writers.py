@@ -12,6 +12,7 @@ from video_handler import (
     TorchCodecVideoWriter,
     TorchCodecWriteOptions,
     VideoBackend,
+    VideoCodec,
     VideoFrameWriter,
     VideoWriteParameters,
     VideoWriterFactory,
@@ -132,3 +133,35 @@ class TestWriters:
     def test_default_device_never_warns(self, tmp_path: Path) -> None:
         writer = TorchCodecVideoWriter(output_path_in(tmp_path, "device.mp4"))
         assert writer.device is (Device.CUDA if torch.cuda.is_available() else Device.CPU)
+
+    def test_a_file_that_cannot_be_created_is_reported(
+        self, tmp_path: Path, backend: VideoBackend
+    ) -> None:
+        writer = cpu_writer_factory(backend).build(output_path_in(tmp_path, "video.unknown"))
+        with pytest.raises(RuntimeError):
+            writer.write(np.zeros((48, 64, 3), dtype=np.uint8))
+        assert writer.written_frame_count == 0
+        writer.release()
+
+    def test_nothing_is_created_without_a_frame(
+        self, tmp_path: Path, backend: VideoBackend
+    ) -> None:
+        output_path = tmp_path / "new" / "folder" / "unused.mp4"
+        cpu_writer_factory(backend).build(str(output_path)).release()
+        assert output_path.parent.is_dir()
+        assert not output_path.exists()
+
+    def test_frame_label_is_written_when_enabled(self, tmp_path: Path) -> None:
+        frame = np.zeros((48, 160, 3), dtype=np.uint8)
+        for is_enabled in (False, True):
+            output_path = output_path_in(tmp_path, f"label-{is_enabled}.mp4")
+            options = OpenCVWriteOptions(is_frame_label_enabled=is_enabled)
+            with OpenCVVideoWriter(output_path, options=options) as writer:
+                writer.write(frame)
+            with build_factory(VideoBackend.OPENCV).build(output_path) as reader:
+                brightest = int(FrameConverter.to_bgr(next(reader)).max())
+            assert (brightest > 200) == is_enabled
+
+    @pytest.mark.parametrize("codec", list(VideoCodec))
+    def test_fourcc_holds_the_codec_name_in_reading_order(self, codec: VideoCodec) -> None:
+        assert codec.fourcc.to_bytes(4, "little").decode("ascii") == codec.value
